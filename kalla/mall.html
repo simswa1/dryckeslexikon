@@ -333,7 +333,7 @@ body.ispel .topp,body.ispel .slump{display:none}
 .kontroll .rund{width:60px;height:60px}
 .kontroll .nasta:active,.rund:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){.frkort{animation:none!important}}
-/* ===== Inför kvällen: gänget, kvällens lista och timer ===== */
+/* ===== Inför kvällen: gänget, kön och timer ===== */
 .ikvall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:-6px 0 18px}
 .ikvall a{display:flex;align-items:center;gap:10px;min-height:66px;padding:10px 12px;border-radius:18px;background:var(--yta);border:2px solid var(--kant);text-decoration:none;font-weight:800;line-height:1.15}
 .ikvall a:active{transform:scale(.98)}
@@ -804,7 +804,7 @@ function lekSida(id){
   if (!l){ $('#vy').innerHTML = `<p class="tom">${T('Hittade inte leken.')} <a href="#">${T('Till startsidan')}</a></p>`; return; }
   const lst = (rubrik, arr, ordnad) => arr && arr.length ? `<h2>${rubrik}</h2><${ordnad?'ol class="regler"':'ul'}>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</${ordnad?'ol':'ul'}>` : '';
   $('#vy').innerHTML = `<article>
-    <div class="lekhuv">${lekbild(l,'lekbild')}<div style="flex:1"><h1>${esc(F(l,'namn'))}</h1><div class="lekknappar"><button type="button" class="favknapp ${FAV.has(l.id)?'pa':''}" data-fav="${esc(l.id)}" aria-pressed="${FAV.has(l.id)}">${FAV.has(l.id)?T('♥ Sparad'):T('♡ Spara')}</button><button type="button" class="favknapp kvknapp ${KV.includes(l.id)?'pa':''}" data-kv="${esc(l.id)}" aria-pressed="${KV.includes(l.id)}">${KV.includes(l.id)?T('✓ Kvällen'):T('+ Kvällen')}</button></div></div></div>
+    <div class="lekhuv">${lekbild(l,'lekbild')}<div style="flex:1"><h1>${esc(F(l,'namn'))}</h1><div class="lekknappar"><button type="button" class="favknapp ${FAV.has(l.id)?'pa':''}" data-fav="${esc(l.id)}" aria-pressed="${FAV.has(l.id)}">${FAV.has(l.id)?T('♥ Sparad'):T('♡ Spara')}</button><button type="button" class="favknapp kvknapp ${KV.includes(l.id)?'pa':''}" data-kv="${esc(l.id)}" aria-pressed="${KV.includes(l.id)}">${KV.includes(l.id)?T('✓ I kön'):T('+ Kö')}</button></div></div></div>
     <p class="ingress">${esc(F(l,'kort'))}</p>
     <div class="fakta">
       <div><small>${T('Spelare')}</small><b>${spelareText(l.spelare)}</b></div>
@@ -1321,7 +1321,7 @@ let KVAKTIV = false;
 
 function inforKvallen(){
   return `<nav class="ikvall" aria-label="${T('Inför kvällen')}">
-    <a class="kvl" href="#kvallen">${ikon('bok')}<span>${T('Kvällens lista')}<small>${KV.length ? T('{n} lekar valda', {n: KV.length}) : T('Välj lekar inför festen')}</small></span></a>
+    <a class="kvl" href="#kvallen">${ikon('bok')}<span>${T('Kö')}<small>${KV.length ? T('{n} lekar valda', {n: KV.length}) : T('Välj lekar inför festen')}</small></span></a>
     <a class="gl" href="#ganget">${ikon('folk')}<span>${T('Gänget')}<small>${gangN() ? esc(GANG.namn.join(', ')) : T('Skriv in vilka som är med')}</small></span></a>
   </nav>`;
 }
@@ -1413,12 +1413,12 @@ function gangDra(){
 
 function kvallSida(){
   const lekar = KV.map(id => LEKAR.find(l => l.id === id)).filter(Boolean);
-  $('#vy').innerHTML = `<section class="lhuv"><h1>${T('Kvällens lista')}</h1><p>${T('Välj lekarna inför festen och bläddra mellan dem under kvällen. Lägg till med knappen + Kvällen på en lek.')}</p></section>
+  $('#vy').innerHTML = `<section class="lhuv"><h1>${T('Kö')}</h1><p>${T('Ställ lekarna i kö inför festen och bläddra mellan dem under kvällen. Lägg i kön med knappen + Kö på en lek.')}</p></section>
     ${lekar.length ? `<ol class="kvlista">${lekar.map((l, i) => `<li><a href="#lek-${encodeURIComponent(l.id)}">${lekbild(l, 'fb')}<span><b>${i + 1}. ${esc(F(l,'namn'))}</b><small>${spelareText(l.spelare)} ${T('spelare')} · ${esc(F(l,'tid') || '')}</small></span></a>
         <div class="kvflytt"><button type="button" data-kvflytt="${i}" data-r="-1" aria-label="${T('Flytta upp')}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-kvflytt="${i}" data-r="1" aria-label="${T('Flytta ner')}" ${i === lekar.length - 1 ? 'disabled' : ''}>↓</button><button type="button" data-kvbort="${esc(l.id)}" aria-label="${T('Ta bort')}">✕</button></div></li>`).join('')}</ol>
       <a class="spela" href="#lek-${encodeURIComponent(lekar[0].id)}">${T('▶ Starta kvällen')}<span>${T('Bläddra med pilarna längst ner')}</span></a>
-      <div class="knapprad" style="margin-top:12px"><a class="liten" href="#alla" style="display:inline-flex;align-items:center;text-decoration:none">${T('Lägg till fler')}</a><button type="button" class="liten" data-kvslumpa="1">${T('Slumpa en till')}</button><button type="button" class="liten" data-kvrensa="1">${T('Töm listan')}</button></div>`
-    : `<p class="tom" style="padding:24px 0 12px">${T('Listan är tom. Öppna en lek och tryck på + Kvällen, eller låt slumpen välja.')}</p>
+      <div class="knapprad" style="margin-top:12px"><a class="liten" href="#alla" style="display:inline-flex;align-items:center;text-decoration:none">${T('Lägg till fler')}</a><button type="button" class="liten" data-kvslumpa="1">${T('Slumpa en till')}</button><button type="button" class="liten" data-kvrensa="1">${T('Töm kön')}</button></div>`
+    : `<p class="tom" style="padding:24px 0 12px">${T('Kön är tom. Öppna en lek och tryck på + Kö, eller låt slumpen välja.')}</p>
       <div class="knapprad"><a class="liten" href="#alla" style="display:inline-flex;align-items:center;text-decoration:none">${T('Bläddra bland lekarna')}</a><button type="button" class="liten" data-kvslumpa="4">${T('Slumpa 4 lekar')}</button></div>`}`;
 }
 function kvBar(l){
@@ -1426,8 +1426,8 @@ function kvBar(l){
   document.body.classList.add('medkv');
   const i = KV.indexOf(l.id), fo = KV[i - 1], ne = KV[i + 1], nl = ne && LEKAR.find(x => x.id === ne);
   const pil = (id, t, lbl) => id ? `<a class="kvpil" href="#lek-${encodeURIComponent(id)}" aria-label="${lbl}">${t}</a>` : `<a class="kvpil" aria-disabled="true">${t}</a>`;
-  return `<div class="kvplats"></div><nav class="kvbar" aria-label="${T('Kvällens lista')}">${pil(fo, '←', T('Förra leken'))}
-    <a class="kvmitt" href="#kvallen"><b>${T('{i} av {n}', {i: i + 1, n: KV.length})}</b><small>${nl ? T('Nästa: {x}', {x: esc(F(nl,'namn'))}) : T('Sista leken ikväll')}</small></a>${pil(ne, '→', T('Nästa lek'))}</nav>`;
+  return `<div class="kvplats"></div><nav class="kvbar" aria-label="${T('Kö')}">${pil(fo, '←', T('Förra leken'))}
+    <a class="kvmitt" href="#kvallen"><b>${T('{i} av {n}', {i: i + 1, n: KV.length})}</b><small>${nl ? T('Nästa: {x}', {x: esc(F(nl,'namn'))}) : T('Sista leken i kön')}</small></a>${pil(ne, '→', T('Nästa lek'))}</nav>`;
 }
 
 // Timer på lekar som har en tidsgräns i reglerna (t.ex. "1 minut", "30 sekunder").
@@ -1487,7 +1487,7 @@ document.addEventListener('click', e => {
     return; }
   const kb = e.target.closest('[data-kv]');
   if (kb){ const id = kb.dataset.kv; KV.includes(id) ? (KV = KV.filter(x => x !== id)) : KV.push(id); sparaKV();
-    const pa = KV.includes(id); kb.classList.toggle('pa', pa); kb.setAttribute('aria-pressed', pa); kb.textContent = pa ? T('✓ Kvällen') : T('+ Kvällen'); return; }
+    const pa = KV.includes(id); kb.classList.toggle('pa', pa); kb.setAttribute('aria-pressed', pa); kb.textContent = pa ? T('✓ I kön') : T('+ Kö'); return; }
   const kf = e.target.closest('[data-kvflytt]');
   if (kf){ const i = +kf.dataset.kvflytt, j = i + (+kf.dataset.r); if (j >= 0 && j < KV.length){ [KV[i], KV[j]] = [KV[j], KV[i]]; sparaKV(); kvallSida(); } return; }
   const kbort = e.target.closest('[data-kvbort]');
