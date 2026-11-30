@@ -527,6 +527,16 @@ ol.regler li::before{background:var(--gul);color:var(--text);border:2px solid va
 .fsform .spela{width:100%;border:0;cursor:pointer}
 .tackruta{font-size:4rem;margin:10px 0}
 .ansvar a{color:inherit;font-weight:700}
+/* Gänget: ändra ordning genom att dra */
+.gangverk{display:flex;justify-content:flex-end;margin:12px 0 -6px}
+.gangverk .liten[aria-pressed=true]{background:var(--gron)}
+.ganglista .gnr{min-width:1.4em;font:800 1rem "Rubik",sans-serif;color:var(--dim)}
+.ganglista.flytta li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+@media(pointer:fine){.ganglista.flytta li{cursor:grab}}
+.ganglista .greppa{touch-action:none;cursor:grab;width:48px;font-size:1.4rem;line-height:1;background:var(--gul)}
+.ganglista li.lyft{position:relative;z-index:3;transition:none;box-shadow:6px 8px 0 var(--kant);cursor:grabbing}
+.ganghjalp{margin:10px 0 -4px;font-weight:700;color:var(--dim);text-align:left}
+@media(prefers-reduced-motion:reduce){.ganglista.flytta li{transition:none}}
 </style>
 </head>
 <body>
@@ -1333,13 +1343,19 @@ function slumpaTur(){
   TURANIM = setInterval(() => { i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; const e = el(); if (e) e.textContent = GANG.namn[i]; if (++steg >= 14){ clearInterval(TURANIM); klart(); } }, 75);
 }
 
+let GFLYTT = false; // läget där man drar om ordningen i gänget
 function gangSida(){
   const n = gangN(), tur = n ? GANG.tur % n : 0;
+  if (n < 2) GFLYTT = false;
   $('#vy').innerHTML = `<section class="verktyg gang">
     <h1>${T('Gänget')}</h1>
     <p>${T('Skriv in alla som är med ikväll. Då kan appen slumpa vem som börjar, visa vems tur det är och använda namnen i Impostor, Körkortet och spellägena. Namnen sparas bara i den här telefonen.')}</p>
     <form class="egnarad" id="gangform"><input id="gangin" maxlength="24" placeholder="${esc(T('Namn'))}" aria-label="${esc(T('Namn'))}" autocomplete="off" enterkeyhint="done"><button type="submit">${T('Lägg till')}</button></form>
-    ${n ? `<ol class="ganglista">${GANG.namn.map((x, i) => `<li class="${i === tur ? 'tur' : ''}"><span>${esc(x)}</span>${i === tur ? `<em>${T('Tur')}</em>` : ''}<button type="button" data-gtabort="${i}" aria-label="${esc(T('Ta bort {n}', {n: x}))}">✕</button></li>`).join('')}</ol>
+    ${n ? `${n >= 2 ? `<div class="gangverk"><button type="button" class="liten" data-gang="flytta" aria-pressed="${GFLYTT}">${GFLYTT ? T('✓ Klar') : T('↕ Ändra ordning')}</button></div>` : ''}
+      ${GFLYTT ? `<p class="ganghjalp">${T('Håll i ⠿ och dra namnet till rätt plats.')}</p>` : ''}
+      <ol class="ganglista${GFLYTT ? ' flytta' : ''}">${GANG.namn.map((x, i) => `<li class="${i === tur ? 'tur' : ''}">${GFLYTT ? `<b class="gnr">${i + 1}</b>` : ''}<span>${esc(x)}</span>${i === tur ? `<em>${T('Tur')}</em>` : ''}${GFLYTT
+        ? `<button type="button" class="greppa" data-gflytt="${i}" aria-label="${esc(T('Flytta {n}. Använd pil upp och ner.', {n: x}))}">⠿</button>`
+        : `<button type="button" data-gtabort="${i}" aria-label="${esc(T('Ta bort {n}', {n: x}))}">✕</button>`}</li>`).join('')}</ol>
       <div class="vemborjar"><small>${T('Vems tur?')}</small><b id="turnamn">${esc(turNamn())}</b></div>
       <button type="button" class="spela" data-tur="slumpa">${T('🎲 Vem börjar?')}</button>
       <div class="knapprad" style="margin-top:12px"><button type="button" class="liten" data-tur="nasta">${T('Nästa i tur')}</button><button type="button" class="liten" data-gang="blanda">${T('Blanda ordningen')}</button><button type="button" class="liten" data-gang="rensa">${T('Töm gänget')}</button></div>`
@@ -1347,6 +1363,52 @@ function gangSida(){
   </section>`;
   $('#gangform').addEventListener('submit', e => { e.preventDefault(); const t = $('#gangin').value.trim().slice(0, 24); if (!t || gangN() >= 30) return;
     GANG.namn.push(t); sparaGang(); gangSida(); $('#gangin').focus(); });
+  if (GFLYTT) gangDra();
+}
+// Flytta en person i gänget från plats fran till plats till. Den som har turen behåller den.
+function gangFlytta(fran, till){
+  const n = gangN(); if (fran === till || fran < 0 || till < 0 || fran >= n || till >= n) return;
+  const ordning = GANG.namn.map((x, i) => i), turPerson = GANG.tur % n;
+  ordning.splice(till, 0, ordning.splice(fran, 1)[0]);
+  GANG.namn = ordning.map(i => GANG.namn[i]); GANG.tur = ordning.indexOf(turPerson); sparaGang();
+}
+// Dra och släpp med pekare (finger eller mus). Raderna glider undan medan man drar.
+function gangDra(){
+  const ol = $('.ganglista.flytta'); if (!ol) return;
+  ol.addEventListener('keydown', e => {
+    const h = e.target.closest('.greppa'); if (!h || !/^Arrow(Up|Down)$/.test(e.key)) return;
+    e.preventDefault(); const i = +h.dataset.gflytt, j = i + (e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= gangN()) return; gangFlytta(i, j); gangSida(); const ny = $(`.greppa[data-gflytt="${j}"]`); if (ny) ny.focus();
+  });
+  ol.addEventListener('pointerdown', e => {
+    const li = e.target.closest('li'), h = e.target.closest('.greppa');
+    if (!li || e.button > 0 || (!h && e.pointerType !== 'mouse')) return;
+    e.preventDefault();
+    const rader = [...ol.children], fran = rader.indexOf(li), gap = parseFloat(getComputedStyle(ol).rowGap) || 0;
+    const mitt = rader.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 + scrollY; });
+    const hojd = li.getBoundingClientRect().height + gap, y0 = e.clientY + scrollY;
+    let y = e.clientY, till = fran, rull = 0;
+    li.classList.add('lyft'); try { li.setPointerCapture(e.pointerId); } catch(x) {}
+    try { navigator.vibrate && navigator.vibrate(20); } catch(x) {}
+    const rita = () => {
+      const dy = y + scrollY - y0, c = mitt[fran] + dy;
+      till = fran;
+      for (let k = fran + 1; k < rader.length; k++) if (c >= mitt[k]) till = k;
+      for (let k = fran - 1; k >= 0; k--) if (c <= mitt[k]) till = k;
+      li.style.transform = `translateY(${dy}px) scale(1.03)`;
+      rader.forEach((r, k) => { if (r !== li) r.style.transform = k > fran && k <= till ? `translateY(${-hojd}px)` : k < fran && k >= till ? `translateY(${hojd}px)` : ''; });
+    };
+    const kant = () => { const v = y < 80 ? -10 : y > innerHeight - 80 ? 10 : 0; if (v){ scrollBy(0, v); rita(); } rull = requestAnimationFrame(kant); };
+    rull = requestAnimationFrame(kant);
+    const flytt = ev => { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; rita(); };
+    const slapp = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      cancelAnimationFrame(rull); li.removeEventListener('pointermove', flytt); li.removeEventListener('pointerup', slapp); li.removeEventListener('pointercancel', slapp);
+      if (ev.type === 'pointerup' && till !== fran){ gangFlytta(fran, till); try { navigator.vibrate && navigator.vibrate(30); } catch(x) {} }
+      gangSida();
+    };
+    li.addEventListener('pointermove', flytt); li.addEventListener('pointerup', slapp); li.addEventListener('pointercancel', slapp);
+  });
 }
 
 function kvallSida(){
@@ -1419,7 +1481,8 @@ document.addEventListener('click', e => {
   const gt = e.target.closest('[data-gtabort]');
   if (gt){ const i = +gt.dataset.gtabort; GANG.namn.splice(i, 1); if (GANG.tur > i) GANG.tur--; if (GANG.tur >= gangN()) GANG.tur = 0; sparaGang(); gangSida(); return; }
   const ga = e.target.closest('[data-gang]');
-  if (ga){ if (ga.dataset.gang === 'blanda'){ GANG.namn = blanda(GANG.namn); GANG.tur = 0; sparaGang(); gangSida(); }
+  if (ga){ if (ga.dataset.gang === 'flytta'){ GFLYTT = !GFLYTT; gangSida(); }
+    else if (ga.dataset.gang === 'blanda'){ GANG.namn = blanda(GANG.namn); GANG.tur = 0; sparaGang(); gangSida(); }
     else if (ga.dataset.gang === 'rensa'){ if (ga.dataset.saker){ GANG.namn = []; GANG.tur = 0; sparaGang(); gangSida(); } else { ga.dataset.saker = '1'; ga.textContent = T('Säker? Tryck igen'); } }
     return; }
   const kb = e.target.closest('[data-kv]');
@@ -1438,7 +1501,7 @@ document.addEventListener('click', e => {
   const tb = e.target.closest('[data-timer]');
   if (tb){ if (tb.dataset.timer === 'start'){ if (TM.int){ timerStopp(); ritaTimer(); } else timerStart(); } else { timerStopp(); TM.kvar = TM.sek; ritaTimer(); } return; }
 });
-VERKTYG.ganget = gangSida; VERKTYG.kvallen = kvallSida;
+VERKTYG.ganget = () => { GFLYTT = false; gangSida(); }; VERKTYG.kvallen = kvallSida;
 // ===== Förslagslåda: skickas till Google-formuläret "Dryckeslexikon – förslagslåda" (svaren hamnar i ett kalkylark i Drive-mappen Dryckeslexikon) =====
 const FORSLAG_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSd1dk1ziTId_JgCV6L7SXdC8Tsnhj9HZ_xLWuMqJeQno_JLCA/formResponse';
 const FORSLAG_FALT = {typ: 'entry.1907318290', text: 'entry.1961217978', namn: 'entry.597152676'};
@@ -1522,7 +1585,7 @@ ritaSprak();
     t0 = null; if (e.touches.length !== 1) return;
     const x = e.touches[0].clientX, el = e.target;
     if (!fristaende && x < 25) return;               // webbläsarens egen kantsvepning sköter det
-    if (el.closest('input, textarea, select, #kortyta') || rullarSidled(el)) return; // spelets kort har egen svepning
+    if (el.closest('input, textarea, select, #kortyta, .ganglista.flytta') || rullarSidled(el)) return; // spelets kort har egen svepning
     t0 = {x, y: e.touches[0].clientY, t: Date.now()};
   }, {passive:true});
   document.addEventListener('touchend', e => {
