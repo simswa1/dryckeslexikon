@@ -294,5 +294,9 @@
 "Det gick inte att skicka. Kolla att telefonen har internet och försök igen.": "It could not be sent. Check that the phone is online and try again.",
 "Skickar…": "Sending…",
 "Skicka förslaget": "Send suggestion",
-"Tipsa om en lek eller en idé till appen": "Suggest a game or an idea for the app"
+"Tipsa om en lek eller en idé till appen": "Suggest a game or an idea for the app",
+"✓ Klar": "✓ Done",
+"↕ Ändra ordning": "↕ Change order",
+"Håll i ⠿ och dra namnet till rätt plats.": "Hold ⠿ and drag the name to its new place.",
+"Flytta {n}. Använd pil upp och ner.": "Move {n}. Use arrow up and down."
 }
